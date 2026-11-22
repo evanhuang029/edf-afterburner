@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDF afterburner: interactive design</title>
+<style>
+:root{--page:#f6f7f8;--card:#fff;--ink:#1f2328;--muted:#5b636d;--line:#8a949e;--tint:#eef1f4;--accent:#d9480f;--accent-tint:#fde8dc;--border:#d8dde2;--copper:#b87333;--flame:#f59f4a;--flame2:#ffd45a}
+@media (prefers-color-scheme:dark){:root{--page:#14171a;--card:#1d2125;--ink:#e6e8eb;--muted:#9aa3ad;--line:#6b7580;--tint:#262b31;--accent:#ff8a4c;--accent-tint:#3a2a20;--border:#333a42}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px}
+#schemwrap{padding:8px 8px 4px}
+#svgbox{position:relative}
+#flow{position:absolute;left:0;top:0;pointer-events:none}
+#flamedeco{transition:opacity .5s ease}
+@keyframes igpulse{0%,100%{opacity:.25}50%{opacity:1}}
+#igdot.arm{animation:igpulse .55s ease-in-out infinite}
+#phaserow{display:flex;align-items:center;gap:8px;padding:10px 16px 2px;font-size:13.5px;color:var(--ink)}
+#phasedot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;transition:background .3s}
+#schem{width:100%;height:auto;display:block}
+#schem text{font:12px system-ui,sans-serif;fill:var(--ink)}
+#schem .mut{fill:var(--muted)}
+#schem .part{cursor:pointer;outline:none}
+#schem .shape{fill:var(--tint);stroke:var(--line);stroke-width:1.25}
+#schem .part:hover .shape,#schem .part:focus-visible .shape{stroke:var(--accent)}
+#schem .part.sel .shape{stroke:var(--accent);stroke-width:2.5;fill:var(--accent-tint)}
+#schem .cu{fill:var(--copper);stroke:none}
+#schem .leader{stroke:var(--line);stroke-width:.75;stroke-dasharray:3 3;fill:none}
+#schem .deco{pointer-events:none}
+#schem .pipe{stroke:var(--line);stroke-width:2;fill:none}
+#stagechips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#stagechips button{font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer}
+#stagechips button:hover{border-color:var(--accent)}
+#stagechips button.sel{background:var(--accent-tint);border-color:var(--accent);font-weight:500}
+#stagenote{padding:0 16px 12px;color:var(--muted);font-size:13.5px;margin:0}
+#readouts{display:flex;flex-wrap:wrap;gap:18px;padding:4px 16px 12px;font-size:13px}
+#readouts div{color:var(--muted)}
+#readouts b{display:block;color:var(--ink);font-weight:500}
+#pills{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#pills button{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer}
+#pills button:hover{border-color:var(--accent)}
+#pills button.sel{background:var(--accent-tint);border-color:var(--accent);color:var(--ink);font-weight:500}
+#stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media (max-width:820px){#stage{grid-template-columns:1fr}}
+#viewcard{display:flex;flex-direction:column;min-height:440px}
+#view{flex:1;min-height:380px;position:relative;cursor:grab;touch-action:none}
+#view:active{cursor:grabbing}
+#view canvas{width:100%;height:100%;display:block}
+.nogl{padding:24px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.bar button{font:inherit;font-size:13px;padding:3px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer}
+.bar .hint{margin-left:auto}
+#info{padding:16px 20px}
+#info h2{font-size:20px;font-weight:500;margin:0 0 6px}
+#info h3{font-size:13px;font-weight:500;margin:16px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#info p{margin:0 0 6px}
+#info .tag{color:var(--accent);font-size:13px;margin:0 0 2px}
+#info table{border-collapse:collapse;width:100%;font-size:14px}
+#info th{text-align:left;font-weight:400;color:var(--muted);padding:3px 12px 3px 0;vertical-align:top;width:38%}
+#info td{padding:3px 0}
+#info ol,#info ul{margin:0;padding-left:20px}
+#info li{margin:2px 0}
+#info .warn li::marker{color:var(--accent)}
+h2.sech{font-size:18px;font-weight:500;margin:26px 0 2px}
+#dimdraw{padding:10px 6px 0}
+#dimdetail{padding:6px 6px 0;border-top:1px solid var(--border);margin-top:4px}
+#dimdetail:empty{display:none}
+.dwg{width:100%;height:auto;display:block;color:var(--line)}
+.dwg .cl,.dwg .ctr{stroke:var(--line);stroke-width:.7;stroke-dasharray:12 3 2 3;fill:none}
+.dwg .ext{stroke:var(--line);stroke-width:.6;fill:none}
+.dwg .dim{stroke:var(--line);stroke-width:.9;fill:none}
+.dwg .dt{font:12px system-ui,sans-serif;fill:var(--ink)}
+.dwg .dt.big{font-size:14px;font-weight:500}
+.dwg .vh{font:14px system-ui,sans-serif;font-weight:500;fill:var(--ink)}
+.dwg .lbl,.dwg .note{font:11.5px system-ui,sans-serif;fill:var(--muted)}
+.dwg .wall{fill:var(--line);fill-opacity:.42;stroke:var(--line);stroke-width:.9}
+.dwg .cap,.dwg .thin{stroke:var(--line);stroke-width:.9;fill:none}
+.dwg .obj,.dwg .objt{fill:none;stroke:var(--ink);stroke-width:1.1}
+.dwg .hid{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:5 3}
+.dwg .objh{fill:none;stroke:var(--ink);stroke-width:1.9}
+.dwg .coupler{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:4 3}
+.dwg .coupler2{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-width:1}
+.dwg .clamp{fill:var(--line);fill-opacity:.55;stroke:var(--line);stroke-width:.8}
+.dwg .hole{fill:var(--page);stroke:var(--ink);stroke-width:1}
+.dwg .holegap{fill:var(--page);stroke:none}
+.dwg .cu{fill:var(--copper)}
+.dwg .cu2{stroke:var(--copper);stroke-width:1.6}
+.dwg .cu3{fill:var(--copper);stroke:none}
+.dwg .tube2{fill:var(--line);fill-opacity:.22;stroke:var(--copper);stroke-width:1.2}
+.dwg .jet{stroke:var(--accent);stroke-width:1.5;fill:none}
+.dwg .sheet,.dwg .steel3{fill:var(--line);fill-opacity:.3;stroke:var(--ink);stroke-width:1.1}
+.dwg .cbore{fill:var(--page);stroke:var(--ink);stroke-width:1}
+.dwg .cer{fill:var(--line);fill-opacity:.55;stroke:var(--ink);stroke-width:1}
+.dwg .elec{stroke:var(--ink);stroke-width:2.2}
+.dwg .box2{fill:none;stroke:var(--line);stroke-width:1.1}
+.dwg .dotm{fill:var(--ink);stroke:none}
+.dwg .steel{stroke:var(--ink);stroke-width:1.4;fill:none}
+.dwg .steel2{fill:var(--tint);stroke:var(--ink);stroke-width:.9}
+.dwg .hit{fill:transparent;cursor:pointer}
+.dwg .sec{outline:none}
+.dwg .sec:hover .wall,.dwg .sec:focus-visible .wall{fill:var(--accent-tint);stroke:var(--accent)}
+.dwg .sec.sel .wall{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1.6}
+.foot{color:var(--muted);font-size:13px;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>EDF afterburner: click any part</h1>
+<p class="sub">Side view of the static rig. Click a part to see it in 3D with its numbers and build notes. Sizes are back-of-envelope estimates for the 64 mm fan.</p>
+
+<div class="card" id="schemwrap">
+<div id="svgbox">
+<svg id="schem" viewBox="0 0 900 340" role="group" aria-label="Side view of the afterburner rig. Each part is clickable.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a949e"/></marker></defs>
+
+
+<g class="part" data-part="edf" tabindex="0" role="button" aria-label="EDF unit">
+<rect class="shape" x="40" y="79" width="80" height="102" rx="6"/>
+<rect class="shape" x="50" y="105" width="68" height="50" rx="3"/>
+<line class="deco" x1="62" y1="82" x2="62" y2="104" stroke="#8a949e"/><line class="deco" x1="74" y1="82" x2="74" y2="104" stroke="#8a949e"/><line class="deco" x1="86" y1="82" x2="86" y2="104" stroke="#8a949e"/>
+<line class="deco" x1="62" y1="156" x2="62" y2="178" stroke="#8a949e"/><line class="deco" x1="74" y1="156" x2="74" y2="178" stroke="#8a949e"/><line class="deco" x1="86" y1="156" x2="86" y2="178" stroke="#8a949e"/>
+</g>
+<g class="part" data-part="gasket" tabindex="0" role="button" aria-label="Thermal break">
+<rect class="shape" x="120" y="70" width="15" height="120"/>
+</g>
+<g class="part" data-part="diffuser" tabindex="0" role="button" aria-label="Diffuser">
+<polygon class="shape" points="135,84 338,57.5 338,202.5 135,176"/>
+</g>
+<g class="part" data-part="can" tabindex="0" role="button" aria-label="Burner can">
+<rect class="shape" x="338" y="57.5" width="391" height="145"/>
+</g>
+<g class="part" data-part="nozzle" tabindex="0" role="button" aria-label="Nozzle">
+<polygon class="shape" points="729,57.5 845,67.6 845,192.4 729,202.5"/>
+</g>
+<g id="flamedeco"><path class="deco" d="M557 100 C640 80 700 90 790 118 L870 130 L790 142 C700 170 640 180 557 160 Z" fill="#f59f4a" fill-opacity=".45"/>
+<path class="deco" d="M560 112 C640 100 700 108 780 124 L840 130 L780 136 C700 152 640 158 560 148 Z" fill="#ffd45a" fill-opacity=".6"/>
+<text class="mut deco" x="640" y="134">flame</text></g>
+<g class="part" data-part="ring" tabindex="0" role="button" aria-label="Fuel ring">
+<rect x="354" y="66" width="24" height="152" fill="transparent"/>
+<circle class="cu" cx="366" cy="76" r="5.5"/><circle class="cu" cx="366" cy="184" r="5.5"/>
+<line x1="366" y1="189" x2="366" y2="204" stroke="#b87333" stroke-width="3"/>
+<rect x="360" y="203" width="12" height="9" fill="#c9a227"/>
+</g>
+<g class="part" data-part="holder" tabindex="0" role="button" aria-label="Flameholder">
+<rect x="534" y="60" width="28" height="140" fill="transparent"/>
+<polygon class="shape" points="540,75 557,66 557,84"/><polygon class="shape" points="540,185 557,176 557,194"/>
+<line x1="548" y1="70" x2="548" y2="57.5" stroke="#8a949e" stroke-width="2"/><line x1="548" y1="190" x2="548" y2="202.5" stroke="#8a949e" stroke-width="2"/>
+</g>
+<g class="part" data-part="igniter" tabindex="0" role="button" aria-label="Igniter">
+<rect class="shape" x="561" y="38" width="10" height="20"/>
+<line x1="566" y1="58" x2="566" y2="64" stroke="#8a949e" stroke-width="2"/>
+<circle id="igdot" cx="566" cy="67" r="3.5" fill="#ff8a1a"/>
+</g>
+
+<g class="part" data-part="fuel" tabindex="0" role="button" aria-label="Fuel train">
+<rect class="shape" x="235" y="236" width="130" height="46" rx="6"/><text x="300" y="256" text-anchor="middle">Needle valve</text><text class="mut" x="300" y="272" text-anchor="middle">meters flow</text>
+<rect class="shape" x="390" y="236" width="130" height="46" rx="6"/><text x="455" y="256" text-anchor="middle">Solenoid valve</text><text class="mut" x="455" y="272" text-anchor="middle">normally closed</text>
+<rect class="shape" x="545" y="236" width="130" height="46" rx="6"/><text x="610" y="256" text-anchor="middle">Regulator</text><text class="mut" x="610" y="272" text-anchor="middle">about 5 psi</text>
+<rect class="shape" x="700" y="236" width="150" height="46" rx="6"/><text x="775" y="256" text-anchor="middle">Propane tank</text><text class="mut" x="775" y="272" text-anchor="middle">upright, warm water</text>
+<line x1="700" y1="259" x2="677" y2="259" stroke="#8a949e" stroke-width="1.25" marker-end="url(#ar)"/>
+<line x1="545" y1="259" x2="522" y2="259" stroke="#8a949e" stroke-width="1.25" marker-end="url(#ar)"/>
+<line x1="390" y1="259" x2="367" y2="259" stroke="#8a949e" stroke-width="1.25" marker-end="url(#ar)"/>
+<path class="pipe" d="M300 236 V222 H366 V214"/>
+<rect class="shape" x="390" y="298" width="130" height="28" rx="6" stroke-dasharray="4 3"/><text x="455" y="316" text-anchor="middle">Dead-man + e-stop</text>
+<line x1="455" y1="298" x2="455" y2="284" stroke="#8a949e" stroke-dasharray="3 3"/>
+</g>
+
+<line x1="8" y1="130" x2="36" y2="130" stroke="#8a949e" stroke-width="1.5" marker-end="url(#ar)"/>
+<text class="mut" x="6" y="120">air in</text>
+<text x="80" y="64" text-anchor="middle">EDF unit</text>
+<text class="mut" x="127" y="62" text-anchor="middle">break</text>
+<text x="236" y="52" text-anchor="middle">Diffuser</text>
+<text x="366" y="48" text-anchor="middle">Fuel ring</text><line class="leader" x1="366" y1="54" x2="366" y2="69"/>
+<text x="534" y="48" text-anchor="end">Flameholder</text><line class="leader" x1="538" y1="52" x2="544" y2="68"/>
+<text x="582" y="46">Igniter</text><line class="leader" x1="580" y1="44" x2="573" y2="46"/>
+<text x="680" y="48" text-anchor="middle">Burner can</text>
+<text x="810" y="50" text-anchor="middle">Nozzle</text>
+</svg>
+<canvas id="flow" aria-hidden="true"></canvas>
+</div>
+<div class="bar">
+<button type="button" id="play">Pause</button>
+<label><input type="checkbox" id="lit" checked> Afterburner lit</label>
+<button type="button" id="replay">Replay light-off</button>
+<label>Speed <input type="range" id="rate" min="0.25" max="2" step="0.25" value="1" style="width:84px"></label>
+<span class="hint">Slowed about 200×</span>
+</div>
+<div id="phaserow"><span id="phasedot"></span><span id="phasetext">Lit. Flame anchored behind the flameholder.</span></div>
+<div id="readouts">
+<div>Fan exit<b id="rd1">100 m/s</b></div>
+<div>At the flameholder<b id="rd2">30 m/s</b></div>
+<div>Nozzle exit<b id="rd3">about 90 m/s, about 380 °C</b></div>
+</div>
+<div class="bar" id="stagechips" role="toolbar" aria-label="Highlight a flow stage">
+<button type="button" data-stage="all" class="sel">Whole flow</button>
+<button type="button" data-stage="intake">1. Intake and fan</button>
+<button type="button" data-stage="diffuse">2. Diffuse</button>
+<button type="button" data-stage="mix">3. Mix</button>
+<button type="button" data-stage="burn">4. Burn</button>
+<button type="button" data-stage="exit">5. Expand and exit</button>
+</div>
+<p id="stagenote"></p>
+</div>
+
+<div id="pills" role="toolbar" aria-label="Choose a part"></div>
+
+<div id="stage">
+<div class="card" id="viewcard">
+<div id="view" aria-label="3D model of the selected part. Drag to rotate, scroll to zoom."></div>
+<div class="bar">
+<label><input type="checkbox" id="cut" checked> Cutaway</label>
+<label><input type="checkbox" id="spin" checked> Slow spin</label>
+<label><input type="checkbox" id="flow3d" checked> Flow</label>
+<button type="button" id="reset">Reset view</button>
+<span class="hint">Drag to rotate, scroll to zoom</span>
+</div>
+</div>
+<div class="card" id="info" aria-live="polite"></div>
+</div>
+<h2 class="sech">Dimensioned drawing</h2>
+<p class="sub">To scale, all sizes in millimetres, datum at the fan duct inlet face. Sizes come from the stock exhaust parts in the build guide, so they are what you would actually model. Click a part here or above for its full table.</p>
+<div class="card">
+<div id="dimdraw"></div>
+<div id="dimdetail"></div>
+<div class="bar">
+<button type="button" id="copydims">Copy all dimensions</button>
+<span class="hint">Plain text, for pasting beside your CAD window</span>
+</div>
+</div>
+
+<p class="foot">Models are schematic, not CAD. Dimensions come from the build plan and calculation sheet: 64 mm, 3500KV, 4S EDF; 100 mm burner can; propane at 2–3 g/s to start.</p>
+</main>
+<script>window.AB = { lit: true, fuel: true, phase: 'lit', rate: 1, playing: true };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/*CADMESH*/</script>
+<script>/*PARTS*/</script>
+<script>/*DIMS*/</script>
+<script>/*DETAIL*/</script>
+<script>/*APP*/</script>
+<script>/*FLOW*/</script>
+</body>
+</html>
