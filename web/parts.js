@@ -217,6 +217,82 @@ function holder(a, bare) {
   return grp;
 }
 
+function ghostCan(lo, hi) {
+  return lathe([[5.0, lo], [5.0, hi], [5.07, hi], [5.07, lo], [5.0, lo]], M.ghost);
+}
+
+// Alternative A2: flat cruciform. Two straight strips, no forming but the feet.
+function holderCross(a, bare) {
+  const grp = new T.Group();
+  const TH = 0.12, W = 1.5, SPAN = 9.86, FOOT = 0.8;
+  const bar = (w, h, d, x, y, z) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), M.steelSolid);
+    m.position.set(x, y, z); return m;
+  };
+  grp.add(bar(TH, SPAN, W, 0, 0, 0));
+  grp.add(bar(TH, W, SPAN, 0, 0, 0));
+  const fx = TH / 2 + FOOT / 2, fr = SPAN / 2 - TH / 2;
+  grp.add(bar(FOOT, TH, W, fx, fr, 0));
+  grp.add(bar(FOOT, TH, W, fx, -fr, 0));
+  grp.add(bar(FOOT, W, TH, fx, 0, fr));
+  grp.add(bar(FOOT, W, TH, fx, 0, -fr));
+  const wake = [];
+  [[1.5, SPAN - 1.4, W + 0.2], [1.5, W + 0.2, SPAN - 1.4]].forEach((d) => {
+    const m = new T.Mesh(new T.BoxGeometry(d[0], d[1], d[2]), M.flameO);
+    m.position.x = 1.55; grp.add(m); wake.push(m);
+  });
+  a.push((t) => { const k = 1 + 0.09 * Math.sin(t * 8); wake.forEach((m) => m.scale.set(k, 1, 1)); });
+  if (!bare) grp.add(ghostCan(-1.5, 4.5));
+  return grp;
+}
+
+// Alternative A3: flat annular ring, cut with two hole saws.
+function holderFlat(a, bare) {
+  const grp = new T.Group();
+  grp.add(loop(3.175, 4.445, -0.06, 0.12, M.steelSolid));
+  [Math.PI / 2, Math.PI / 2 + (2 * Math.PI) / 3, Math.PI / 2 + (4 * Math.PI) / 3].forEach((p) => {
+    grp.add(radial(0.52, 0.08, 4.445, p, 0.45, M.steelSolid, 8));
+  });
+  const vort = new T.Mesh(new T.TorusGeometry(3.81, 0.3, 12, 64), M.flameO);
+  vort.rotation.y = Math.PI / 2;
+  vort.position.x = 1.6;
+  grp.add(vort);
+  a.push((t) => { const k = 1 + 0.08 * Math.sin(t * 8); vort.scale.set(1, 1, k); vort.scale.x = k; });
+  if (!bare) grp.add(ghostCan(-1.5, 4.5));
+  return grp;
+}
+
+// Alternative B2: spark electrode, the igniter option that was rejected.
+function igniterSpark(a, bare) {
+  const grp = new T.Group();
+  const up = Math.PI / 2;
+  grp.add(radial(0.9, 0.45, 5.0, up, 0.3, M.brass, 6));
+  grp.add(radial(0.55, 0.3, 4.45, up, 0.3, M.ghost, 16));
+  grp.add(radial(1.5, 0.05, 5.9, up, 0.3, M.copper, 8));
+  const rod = radial(1.35, 0.1, 3.55, up, 0.3, M.steelSolid, 10);
+  grp.add(rod);
+  const gnd = new T.Mesh(new T.BoxGeometry(0.12, 0.9, 0.5), M.steelSolid);
+  gnd.position.set(0.3, 4.05, 0);
+  grp.add(gnd);
+  const arc = new T.Mesh(new T.SphereGeometry(0.16, 10, 10), M.glow);
+  arc.position.set(0.3, 3.72, 0);
+  grp.add(arc);
+  a.push((t) => { const on = Math.sin(t * 22) > 0.4 ? 1 : 0.15; arc.scale.set(on, on, on); });
+  if (!bare) { grp.add(ghostCan(-2.5, 2.5)); grp.add(lathe([[4.4, -1.5], [3.8, -2.7], [3.2, -1.5]], M.ghost)); }
+  return grp;
+}
+
+// Alternative C2: the two-cone diffuser actually being built, 80 + 80 mm.
+function diffuserTwo(a) {
+  const grp = new T.Group();
+  grp.add(lathe([[3.81, 0], [4.445, 8], [4.445, 8.15], [3.81, 0.15], [3.81, 0]], M.steel));
+  grp.add(lathe([[4.445, 8.2], [5.08, 16.2], [5.08, 16.35], [4.445, 8.35], [4.445, 8.2]], M.steel));
+  grp.add(loop(4.445, 4.75, 7.9, 0.5, M.steelSolid));
+  arrows(grp, -1.6, [0, 1.8, -1.8], 1.3, 0x4f8ef7);
+  arrows(grp, 17.0, [0, 2.4, -2.4], 1.0, 0x6fa8ff);
+  return grp;
+}
+
 function igniter(a, bare) {
   const grp = new T.Group();
   const up = Math.PI / 2;
@@ -531,6 +607,13 @@ g.EDF = {
       case 'ring': return ring(a, false);
       case 'holder': return holder(a, false);
       case 'igniter': return igniter(a, false);
+      case 'alt_hold_v': return holder(a, false);
+      case 'alt_hold_cross': return holderCross(a, false);
+      case 'alt_hold_flat': return holderFlat(a, false);
+      case 'alt_ign_glow': return igniter(a, false);
+      case 'alt_ign_spark': return igniterSpark(a, false);
+      case 'alt_diff_one': return diffuser(a);
+      case 'alt_diff_two': return diffuserTwo(a);
       case 'can': return can(a);
       case 'nozzle': return nozzle(a);
       case 'fuel': return fuel(a);

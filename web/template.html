@@ -106,6 +106,37 @@ h2.sech{font-size:18px;font-weight:500;margin:26px 0 2px}
 .dwg .sec:hover .wall,.dwg .sec:focus-visible .wall{fill:var(--accent-tint);stroke:var(--accent)}
 .dwg .sec.sel .wall{fill:var(--accent-tint);stroke:var(--accent);stroke-width:1.6}
 .foot{color:var(--muted);font-size:13px;margin-top:14px}
+#altnav{flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#altnav button{background:var(--card);border:1px solid var(--border);color:var(--ink);border-radius:999px;padding:5px 13px;font:inherit;font-size:13px;cursor:pointer}
+#altnav button:hover{border-color:var(--accent);color:var(--accent)}
+.altgroup{margin:0 0 30px;scroll-margin-top:12px}
+.altgroup h3{margin:0 0 4px;font-size:19px}
+.altq{margin:0 0 8px;color:var(--accent);font-weight:600;font-size:14px}
+.altnote{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.55;max-width:74ch}
+.altrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:14px;align-items:start}
+.alt{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 15px;border-top:3px solid var(--border)}
+.alt.sc-go{border-top-color:#2f9e44}
+.alt.sc-or{border-top-color:var(--line)}
+.alt.sc-v2{border-top-color:#1c7ed6}
+.alt.sc-no{border-top-color:#c92a2a;opacity:.9}
+.alt header{display:flex;flex-direction:column;gap:5px;margin-bottom:7px}
+.alt h4{margin:0;font-size:16px}
+.alt h5{margin:12px 0 5px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pin{align-self:flex-start;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--muted)}
+.sc-go .pin{background:#d3f9d8;color:#1f6b2c}
+.sc-v2 .pin{background:#d7e9fb;color:#14588f}
+.sc-no .pin{background:#ffe3e3;color:#a32020}
+@media (prefers-color-scheme:dark){.sc-go .pin{background:#1d3a24;color:#8ce09b}.sc-v2 .pin{background:#17334d;color:#8ec5f0}.sc-no .pin{background:#45201f;color:#ff9c9c}}
+.alt .why{margin:0 0 10px;font-size:14px;line-height:1.5}
+.alt table{width:100%;border-collapse:collapse;font-size:13px}
+.alt table th{text-align:left;font-weight:500;color:var(--muted);padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap}
+.alt table td{padding:3px 0;vertical-align:top}
+.alt ol,.alt ul{margin:0;padding-left:17px;font-size:13px;line-height:1.5}
+.alt li{margin-bottom:4px}
+.alt ul.pro li::marker{color:#2f9e44}
+.alt ul.con li::marker{color:#c92a2a}
+.altview{margin-top:13px;background:var(--accent);border:0;color:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.altview:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -233,6 +264,11 @@ h2.sech{font-size:18px;font-weight:500;margin:26px 0 2px}
 </div>
 </div>
 
+<h2 class="sech">Alternatives considered</h2>
+<p class="sub">Every design decision with more than one answer, and why each went the way it did. Options marked <b>Build this now</b> are what to make with the tools on hand; the rest are the roads not taken, kept because the reasons still matter if something fails on the stand.</p>
+<div class="bar" id="altnav" role="toolbar" aria-label="Jump to a decision"></div>
+<div id="altwrap"></div>
+
 <p class="foot">Models are schematic, not CAD. Dimensions come from the build plan and calculation sheet: 64 mm, 3500KV, 4S EDF; 100 mm burner can; propane at 2–3 g/s to start.</p>
 </main>
 <script>window.AB = { lit: true, fuel: true, phase: 'lit', rate: 1, playing: true };</script>
@@ -243,5 +279,6 @@ h2.sech{font-size:18px;font-weight:500;margin:26px 0 2px}
 <script>/*DETAIL*/</script>
 <script>/*APP*/</script>
 <script>/*FLOW*/</script>
+<script>/*ALTS*/</script>
 </body>
 </html>

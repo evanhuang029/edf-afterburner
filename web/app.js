@@ -158,6 +158,44 @@ function select(id, keepView) {
   scene.add(root);
 }
 
+// Loads an alternative's geometry into the same viewer without touching the info panel,
+// because the alternatives are not entries in P.
+window.showAltModel = function (id, base, meta) {
+  if (meta && meta.name) {
+    $('info').innerHTML =
+      '<p class="tag">' + meta.group + ' — alternative</p><h2>' + meta.name + '</h2>' +
+      '<p><b>' + meta.label + '.</b> ' + meta.why + '</p>' +
+      '<p class="hint">Full comparison, numbers and build steps are in the Alternatives section below. ' +
+      'Pick a part above to go back to the main walkthrough.</p>';
+  }
+  if (!glOk) {
+    const el = document.getElementById('viewcard');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  current = id;
+  if (root) scene.remove(root);
+  anim = [];
+  root = new THREE.Group();
+  const model = EDF.build(id, anim);
+  root.add(model);
+  const box = new THREE.Box3().setFromObject(model);
+  model.position.sub(box.getCenter(new THREE.Vector3()));
+  flow = null;
+  try { flow = EDF.makeFlow(base || 'holder'); } catch (err) { flow = null; }
+  if (flow) model.add(flow.obj);
+  const r = box.getSize(new THREE.Vector3()).length() / 2;
+  const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  dist = (r / Math.sin(Math.min(vf, hf) / 2)) * 1.08;
+  yaw = -0.7; pitch = 0.3;
+  if (flow) { flow.setSize(r); flow.obj.visible = flowOn; }
+  lastLit = null; lastFuel = null;
+  scene.add(root);
+  document.querySelectorAll('[data-part]').forEach((el) => el.classList.remove('sel'));
+  const vc = document.getElementById('viewcard');
+  if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
 const t0 = performance.now();
 let prev = t0;
 function frame() {
